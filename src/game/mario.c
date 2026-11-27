@@ -1251,6 +1251,20 @@ void debug_print_speed_action_normal(struct MarioState *m) {
  * Update the button inputs for Mario.
  */
 void update_mario_button_inputs(struct MarioState *m) {
+    if (gMarioPosessionTimer != 0) {
+
+        switch(gMarioPosessionDieMethod) {
+            case 1:
+                if (gMarioPosessionTimer % 60 == 0) {
+                    m->input |= INPUT_A_PRESSED;
+                }
+                m->input |= INPUT_A_DOWN;
+                break;
+        }
+
+        return;
+    }
+
     if (m->controller->buttonPressed & A_BUTTON) {
         m->input |= INPUT_A_PRESSED;
     }
@@ -1287,10 +1301,130 @@ void update_mario_button_inputs(struct MarioState *m) {
     }
 }
 
+uintptr_t dangerous_objects[] = {
+    bhvGoomba,
+    bhvBobomb,
+    bhvChainChomp,
+    bhvBowlingBall,
+    bhvWaterBomb,
+
+    //wf
+
+    bhvBulletBill,
+    bhvSmallWhomp,
+    bhvWhompKingBoss,
+    bhvThwomp,
+    bhvThwomp2,
+    bhvPiranhaPlant,
+
+    // ccm
+
+    bhvMrBlizzard,
+    bhvSpindrift,
+
+    // bbh
+
+    bhvScuttlebug,
+    bhvBigBoulder,
+    bhvBoo,
+    bhvBalconyBigBoo,
+    bhvGhostHuntBigBoo,
+    bhvMerryGoRoundBigBoo,
+
+    // lll
+    bhvBigBully,
+    bhvSmallBully,
+
+    // ssl
+    bhvCirclingAmp,
+    bhvHomingAmp,
+    bhvPokey,
+};
+
+struct Object * prev_danger_object;
+
+struct Object *cur_obj_find_nearest_dangerous_object(f32 *dist) {
+    struct Object *closestObj = NULL;
+    struct Object *obj;
+    struct ObjectNode *listHead;
+    f32 minDist = 0x20000;
+
+    int listlength = sizeof(dangerous_objects)/4;
+
+    for (int i = 0; i < listlength; i++) {
+
+        uintptr_t *behaviorAddr = segmented_to_virtual(dangerous_objects[i]);
+
+        listHead = &gObjectLists[get_object_list_from_behavior(behaviorAddr)];
+        obj = (struct Object *) listHead->next;
+
+        while (obj != (struct Object *) listHead) {
+            if (obj->behavior == behaviorAddr) {
+                if (obj->activeFlags != ACTIVE_FLAG_DEACTIVATED && !(obj->header.gfx.node.flags & GRAPH_RENDER_INVISIBLE) &&
+                    obj != prev_danger_object) {
+                    f32 objDist = dist_between_objects(gMarioObject, obj);
+                    if (objDist < minDist) {
+                        closestObj = obj;
+                        minDist = objDist;
+                    }
+                }
+            }
+            obj = (struct Object *) obj->header.next;
+        }
+    }
+
+    *dist = minDist;
+    return closestObj;
+}
+
+s16 nearest_danger_yaw(void) {
+    struct Object * nearestDanger = NULL;
+
+    f32 dist;
+    nearestDanger = cur_obj_find_nearest_dangerous_object(&dist);
+
+    if (gMarioPosessionTimer == 1) {
+        prev_danger_object = nearestDanger;
+    }
+
+    if (nearestDanger != NULL) {
+        return obj_angle_to_object(gMarioObject,nearestDanger);
+    }
+
+    return 0;
+}
+
 /**
  * Updates the joystick intended magnitude.
  */
 void update_mario_joystick_inputs(struct MarioState *m) {
+
+    if (gMarioPosessionTimer > 0) {
+        m->input |= INPUT_NONZERO_ANALOG;
+        m->intendedMag = 32.0f;
+        switch(gMarioPosessionDieMethod) {
+            case 0:
+                m->intendedYaw = nearest_danger_yaw();
+
+                if (m->wall) {
+                    gMarioPosessionWallTimer++;
+                } else {
+                    gMarioPosessionWallTimer = 0;
+                }
+                if (gMarioPosessionWallTimer > 60) {
+                    gMarioPosessionDieMethod = 1;
+                }
+            break;
+            case 1:
+                if (gMarioPosessionWallTimer > 30) {
+                    gMarioPosessionWallTimer = 0;
+                    m->intendedYaw += 0x4000;
+                }
+                break;
+        }
+        return;
+    }
+
     struct Controller *controller = m->controller;
     f32 mag = ((controller->stickMag / 64.0f) * (controller->stickMag / 64.0f)) * 64.0f;
 
@@ -1693,11 +1827,40 @@ void func_sh_8025574C(void) {
 }
 #endif
 
+
+
+s16 gMarioPosessionTimer = 0;
+s16 gMarioPosessionCount = 0;
+s16 gMarioPosessionDieMethod = 0;
+s16 gMarioPosessionWallTimer = 0;
+
 /**
  * Main function for executing Mario's behavior.
  */
 s32 execute_mario_action(UNUSED struct Object *o) {
     s32 inLoop = TRUE;
+
+    switch(gCurrLevelNum) {
+        case LEVEL_CASTLE:
+        case LEVEL_CASTLE_GROUNDS:
+        case LEVEL_CASTLE_COURTYARD:
+            break;
+        default:;
+            struct Object * nearestKie;
+            nearestKie = cur_obj_nearest_object_with_behavior(bhvKie);
+            if (!nearestKie && gMarioPosessionTimer == 0 &&
+                (((gMarioState->action & ACT_GROUP_MASK) == ACT_GROUP_STATIONARY) || (gMarioState->action & ACT_GROUP_MASK) == ACT_GROUP_MOVING) ) {
+                nearestKie = spawn_object_relative(2, 0, 50, 0, gMarioObject, MODEL_KIE, bhvKie);
+                nearestKie->oAction = 3;
+
+            }
+            break;
+
+    }
+
+    if (gMarioPosessionTimer > 0) {
+        gMarioPosessionTimer--;
+    }
 
     if (gMarioState->action) {
         gMarioState->marioObj->header.gfx.node.flags &= ~GRAPH_RENDER_INVISIBLE;
@@ -1805,6 +1968,7 @@ void init_mario(void) {
         gMarioState->flags = (MARIO_NORMAL_CAP | MARIO_CAP_ON_HEAD);
     }
 
+    gMarioState->numLives = 99;
     gMarioState->forwardVel = 0.0f;
     gMarioState->squishTimer = 0;
 
@@ -1883,7 +2047,7 @@ void init_mario_from_save_file(void) {
         save_file_get_total_star_count(gCurrSaveFileNum - 1, COURSE_MIN - 1, COURSE_MAX - 1);
     gMarioState->numKeys = 0;
 
-    gMarioState->numLives = 4;
+    gMarioState->numLives = 99;
     gMarioState->health = 0x880;
 
     gMarioState->prevNumStarsForDialog = gMarioState->numStars;

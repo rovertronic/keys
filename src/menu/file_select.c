@@ -1781,6 +1781,9 @@ void print_save_file_star_count(s8 fileIndex, s16 x, s16 y) {
     }
 }
 
+u8 kdc1[] = {TEXT_KDC1};
+u8 kdc2[] = {TEXT_KDC2};
+
 #if defined(VERSION_JP) || defined(VERSION_SH)
     #define SELECT_FILE_X 96
     #define SCORE_X 50
@@ -1828,7 +1831,7 @@ void print_main_menu_strings(void) {
     gSPDisplayList(gDisplayListHead++, dl_rgba16_text_begin);
     gDPSetEnvColor(gDisplayListHead++, 255, 255, 255, sTextBaseAlpha);
 #ifndef VERSION_EU
-    print_hud_lut_string(HUD_LUT_DIFF, SELECT_FILE_X, 35, textSelectFile);
+    //print_hud_lut_string(HUD_LUT_DIFF, SELECT_FILE_X, 35, textSelectFile);
 #endif
     // Print file star counts
     print_save_file_star_count(SAVE_FILE_A, SAVEFILE_X1, 78);
@@ -1852,6 +1855,10 @@ void print_main_menu_strings(void) {
     // Print file names
     gSPDisplayList(gDisplayListHead++, dl_menu_ia8_text_begin);
     gDPSetEnvColor(gDisplayListHead++, 255, 255, 255, sTextBaseAlpha);
+
+    print_menu_generic_string(MARIOTEXT_X1, 35, kdc1);
+    print_menu_generic_string(MARIOTEXT_X1, 45, kdc2);
+
     print_menu_generic_string(MARIOTEXT_X1, 65, textMarioA);
     print_menu_generic_string(MARIOTEXT_X2, 65, textMarioB);
     print_menu_generic_string(MARIOTEXT_X1, 105, textMarioC);

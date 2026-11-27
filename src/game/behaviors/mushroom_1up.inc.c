@@ -10,6 +10,13 @@ void bhv_1up_interact(void) {
 #if ENABLE_RUMBLE
         queue_rumble_data(5, 80);
 #endif
+
+        if (o->header.gfx.sharedChild == gLoadedGraphNodes[MODEL_KIE]) {
+            gMarioPosessionTimer = 90*(gMarioPosessionCount+1);
+            gMarioPosessionCount++;
+            gMarioPosessionDieMethod = 0;
+            gMarioPosessionWallTimer = 0;
+        }
     }
 }
 
@@ -279,6 +286,11 @@ void bhv_1up_hidden_trigger_loop(void) {
 
 void bhv_1up_hidden_in_pole_loop(void) {
     UNUSED s16 collisionFlags;
+
+    if ((gMarioState->action & ACT_GROUP_MASK) == ACT_GROUP_CUTSCENE) {
+        o->oTimer = 0;
+        return;
+    }
 
     switch (o->oAction) {
         case 0:

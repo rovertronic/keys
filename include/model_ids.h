@@ -20,6 +20,7 @@
 #define COIN_FORMATION_FLAG_FLYING    (1 << 4)
 
 #define MODEL_NONE                        0x00
+#define MODEL_KIE                         0xFF
 
 /* Global models that are loaded for every level */
 

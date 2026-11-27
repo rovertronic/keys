@@ -51,4 +51,9 @@ s32 execute_mario_action(UNUSED struct Object *o);
 void init_mario(void);
 void init_mario_from_save_file(void);
 
+extern  s16 gMarioPosessionTimer;
+extern  s16 gMarioPosessionCount;
+extern  s16 gMarioPosessionDieMethod;
+extern  s16 gMarioPosessionWallTimer;
+
 #endif // MARIO_H

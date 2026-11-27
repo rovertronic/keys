@@ -222,6 +222,9 @@
 #define TEXT_FOR_MARIO _("...for Mario...")
 #define TEXT_FILE_MARIO_QUESTION _("Mario!")
 
+#define TEXT_KDC1 _("KEY DEMON CHALLENGE")
+#define TEXT_KDC2 _("BY ROVERTRONIC")
+
 #endif
 
 #ifdef VERSION_EU

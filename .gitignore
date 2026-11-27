@@ -73,6 +73,9 @@ build/*
 !/textures/crash_custom/*.png
 # libultra
 
+#keys keys keys! o algo! o aglo! OAAAAAA
+!textures/segment2/segment2.05A00.rgba16.png
+
 !/lib/**/*.o
 !/lib/*.a
 !/lib/gcclib/*.a
