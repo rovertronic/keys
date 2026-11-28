@@ -24,6 +24,7 @@
 #include "save_file.h"
 #include "skybox.h"
 #include "sound_init.h"
+#include "mario.h"
 
 #define TOAD_STAR_1_REQUIREMENT 12
 #define TOAD_STAR_2_REQUIREMENT 25
@@ -371,6 +372,10 @@ Gfx *geo_switch_mario_eyes(s32 callContext, struct GraphNode *node, UNUSED Mat4 
             }
         } else {
             switchCase->selectedCase = bodyState->eyeState - 1;
+        }
+
+        if (gMarioPosessionTimer != 0) {
+            switchCase->selectedCase = 2;
         }
     }
     return NULL;

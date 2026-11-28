@@ -4,7 +4,6 @@ void bhv_1up_interact(void) {
     UNUSED u8 filler[4];
 
     if (obj_check_if_collided_with_object(o, gMarioObject) == TRUE) {
-        play_sound(SOUND_GENERAL_COLLECT_1UP, gGlobalSoundSource);
         gMarioState->numLives++;
         o->activeFlags = ACTIVE_FLAG_DEACTIVATED;
 #if ENABLE_RUMBLE
@@ -16,6 +15,10 @@ void bhv_1up_interact(void) {
             gMarioPosessionCount++;
             gMarioPosessionDieMethod = 0;
             gMarioPosessionWallTimer = 0;
+
+            play_sound(SOUND_PEACH_DEAR_MARIO, gMarioState->marioObj->header.gfx.cameraToObject);
+        } else {
+            play_sound(SOUND_GENERAL_COLLECT_1UP, gGlobalSoundSource);
         }
     }
 }

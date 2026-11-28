@@ -1327,9 +1327,12 @@ uintptr_t dangerous_objects[] = {
     bhvScuttlebug,
     bhvBigBoulder,
     bhvBoo,
+    bhvGhostHuntBoo,
     bhvBalconyBigBoo,
     bhvGhostHuntBigBoo,
     bhvMerryGoRoundBigBoo,
+    bhvMrI,
+    bhvMadPiano,
 
     // lll
     bhvBigBully,
@@ -1339,6 +1342,23 @@ uintptr_t dangerous_objects[] = {
     bhvCirclingAmp,
     bhvHomingAmp,
     bhvPokey,
+    bhvFlyGuy,
+    bhvToxBox,
+    bhvGrindel,
+    bhvHorizontalGrindel,
+
+    //hmc
+    bhvSnufit,
+    bhvSwoop,
+
+    // bowser
+    bhvFlamethrowerFlame,
+    bhvBowser,
+    bhvFlameBowser,
+
+    // bowser end
+    bhvGrandStar,
+    bhvBowserKey,
 };
 
 struct Object * prev_danger_object;
@@ -1408,8 +1428,6 @@ void update_mario_joystick_inputs(struct MarioState *m) {
 
                 if (m->wall) {
                     gMarioPosessionWallTimer++;
-                } else {
-                    gMarioPosessionWallTimer = 0;
                 }
                 if (gMarioPosessionWallTimer > 60) {
                     gMarioPosessionDieMethod = 1;
@@ -1834,6 +1852,8 @@ s16 gMarioPosessionCount = 0;
 s16 gMarioPosessionDieMethod = 0;
 s16 gMarioPosessionWallTimer = 0;
 
+s16 sMarioPosessionSoundTimer = 0;
+
 /**
  * Main function for executing Mario's behavior.
  */
@@ -1859,7 +1879,14 @@ s32 execute_mario_action(UNUSED struct Object *o) {
     }
 
     if (gMarioPosessionTimer > 0) {
+        sMarioPosessionSoundTimer++;
+        if (sMarioPosessionSoundTimer % (30*5) == 0) {
+            play_sound(SOUND_PEACH_DEAR_MARIO, gMarioState->marioObj->header.gfx.cameraToObject);
+        }
+
         gMarioPosessionTimer--;
+    } else {
+        sMarioPosessionSoundTimer = 0;
     }
 
     if (gMarioState->action) {

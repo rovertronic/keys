@@ -75,6 +75,7 @@ build/*
 
 #keys keys keys! o algo! o aglo! OAAAAAA
 !textures/segment2/segment2.05A00.rgba16.png
+!sound/samples/sfx_mario_peach/0E_peach_dear_mario.aiff
 
 !/lib/**/*.o
 !/lib/*.a
