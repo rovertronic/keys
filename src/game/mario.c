@@ -1260,6 +1260,11 @@ void update_mario_button_inputs(struct MarioState *m) {
                 }
                 m->input |= INPUT_A_DOWN;
                 break;
+            case 2:
+                if (gMarioPosessionTimer % 5 == 0) {
+                    m->input |= INPUT_A_PRESSED;
+                }
+                break;
         }
 
         return;
@@ -1317,6 +1322,9 @@ uintptr_t dangerous_objects[] = {
     bhvThwomp2,
     bhvPiranhaPlant,
 
+    //jrb
+    bhvFallingPillar,
+
     // ccm
 
     bhvMrBlizzard,
@@ -1359,6 +1367,17 @@ uintptr_t dangerous_objects[] = {
     // bowser end
     bhvGrandStar,
     bhvBowserKey,
+
+    //wdw
+    bhvSkeeter,
+    bhvHeaveHo,
+    bhvChuckya,
+
+    //ttm
+    bhvMontyMole,
+
+    //sl
+    bhvBigChillBully,
 };
 
 struct Object * prev_danger_object;
@@ -1432,12 +1451,20 @@ void update_mario_joystick_inputs(struct MarioState *m) {
                 if (gMarioPosessionWallTimer > 60) {
                     gMarioPosessionDieMethod = 1;
                 }
+
+                if ((gMarioState->action & ACT_GROUP_MASK) == ACT_GROUP_SUBMERGED) {
+                    gMarioPosessionDieMethod = 2;
+                }
             break;
             case 1:
                 if (gMarioPosessionWallTimer > 30) {
                     gMarioPosessionWallTimer = 0;
                     m->intendedYaw += 0x4000;
                 }
+                break;
+            case 2:
+                m->controller->stickY = 64;
+                m->controller->stickX = 0;
                 break;
         }
         return;
@@ -1869,7 +1896,7 @@ s32 execute_mario_action(UNUSED struct Object *o) {
             struct Object * nearestKie;
             nearestKie = cur_obj_nearest_object_with_behavior(bhvKie);
             if (!nearestKie && gMarioPosessionTimer == 0 &&
-                (((gMarioState->action & ACT_GROUP_MASK) == ACT_GROUP_STATIONARY) || (gMarioState->action & ACT_GROUP_MASK) == ACT_GROUP_MOVING) ) {
+                (((gMarioState->action & ACT_GROUP_MASK) == ACT_GROUP_STATIONARY) || (gMarioState->action & ACT_GROUP_MASK) == ACT_GROUP_MOVING || (gMarioState->action & ACT_GROUP_MASK) == ACT_GROUP_SUBMERGED ) ) {
                 nearestKie = spawn_object_relative(2, 0, 50, 0, gMarioObject, MODEL_KIE, bhvKie);
                 nearestKie->oAction = 3;
 
@@ -1885,6 +1912,12 @@ s32 execute_mario_action(UNUSED struct Object *o) {
         }
 
         gMarioPosessionTimer--;
+        if (player_performed_grab_escape_action()) {
+            gMarioPosessionTimer-=5;
+        }
+        if (gMarioPosessionTimer < 0) {
+            gMarioPosessionTimer =0;
+        }
     } else {
         sMarioPosessionSoundTimer = 0;
     }
